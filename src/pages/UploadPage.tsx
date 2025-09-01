@@ -232,7 +232,7 @@ const UploadPage = () => {
             <Input
               id="baseScore"
               type="number"
-              min="1"
+              min="0"
               max="100"
               value={baseScore}
               onChange={(e) => setBaseScore(Number(e.target.value) || 1)}
@@ -242,6 +242,26 @@ const UploadPage = () => {
             <p className="text-sm text-gray-500">
               每张图片的基础分数，拼接图分数 = 基础分数 × 图片数量
             </p>
+            
+            {/* 快速设置分数按钮 */}
+            <div className="flex gap-2 mt-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setBaseScore(1)}
+                className={`flex-1 ${baseScore === 1 ? 'bg-blue-50 border-blue-300' : ''}`}
+              >
+                1 分
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setBaseScore(3)}
+                className={`flex-1 ${baseScore === 3 ? 'bg-blue-50 border-blue-300' : ''}`}
+              >
+                3 分
+              </Button>
+            </div>
           </div>
 
           {/* 已选择文件数量显示 */}

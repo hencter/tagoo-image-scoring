@@ -449,36 +449,78 @@ export class ImageProcessor {
     ctx.setLineDash([5, 5])
     ctx.strokeRect(x, y, width, height)
     
-    // 绘制"总分数"标题
+    // 绘制"总分"标题
     ctx.fillStyle = '#666666'
     ctx.font = 'bold 16px Arial'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText('总分数', x + width / 2, y + height / 3)
+    ctx.fillText('总分', x + width / 2, y + height / 3)
     
-    // 绘制总分数值（醒目的红色标注）
+    // 绘制总分数值，参考每组计分的样式
     const scoreText = totalScore.toString()
     const centerX = x + width / 2
     const centerY = y + height * 2 / 3
     
-    // 设置更大号粗体字体 - 比普通计分字体更大
-    const totalScoreFontSize = Math.max(48, Math.min(width, height) * 0.3) // 比普通计分的0.2倍数更大
-    ctx.font = `bold ${totalScoreFontSize}px Arial`
+    // 设置字体样式，参考drawCountLabelOnCanvas
+    const fontSize = Math.min(width, height) * 0.25 // 稍大一些以突出总分
+    ctx.font = `bold ${fontSize}px Arial`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     
-    // 绘制文字阴影效果
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)'
-    ctx.fillText(scoreText, centerX + 2, centerY + 2)
+    // 绘制半透明背景圆形，参考每组计分样式
+    const textMetrics = ctx.measureText(scoreText)
+    const backgroundRadius = Math.max(textMetrics.width, fontSize) * 0.8
+    
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)'
+    ctx.beginPath()
+    ctx.arc(centerX, centerY, backgroundRadius, 0, 2 * Math.PI)
+    ctx.fill()
     
     // 绘制白色描边
-    ctx.strokeStyle = '#ffffff'
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
     ctx.lineWidth = 3
     ctx.strokeText(scoreText, centerX, centerY)
     
-    // 绘制红色填充
-    ctx.fillStyle = '#dc2626' // 更深的红色，更醒目
+    // 绘制红色填充（区别于每组计分的金黄色）
+    ctx.fillStyle = '#dc2626' // 红色，突出总分
     ctx.fillText(scoreText, centerX, centerY)
+    
+    ctx.restore()
+  }
+
+  /**
+   * 在图片上绘制总分信息
+   */
+  private drawTotalScoreOnImage(
+    ctx: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    totalScore: number
+  ): void {
+    ctx.save()
+    
+    // 设置字体样式，参考 drawCountLabelOnCanvas
+    const fontSize = Math.min(width, height) * 0.35 // 显著增大字体让总分更醒目
+    ctx.font = `bold ${fontSize}px Arial`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    
+    const text = totalScore.toString() // 只显示分数数字，不显示"总分"文字
+    
+    // 计算位置 - 显示在图片中心
+    const centerX = x + width / 2
+    const centerY = y + height / 2
+    
+    // 绘制白色描边
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)'
+    ctx.lineWidth = 3
+    ctx.strokeText(text, centerX, centerY)
+    
+    // 绘制红色填充，突出总分
+    ctx.fillStyle = '#dc2626' // 红色，区别于每组计分的金黄色
+    ctx.fillText(text, centerX, centerY)
     
     ctx.restore()
   }
@@ -683,6 +725,11 @@ export class ImageProcessor {
       try {
         const img = await this.loadImage(image.preview)
         this.drawImageOnCanvas(tempCtx, img, x, y, imageWidth, imageHeight, i)
+        
+        // 如果是最后一张图片且是最后一组且图片数量是3的倍数，在图片上叠加总分
+        if (isLastGroup && i === imageCount - 1 && imageCount % 3 === 0) {
+          this.drawTotalScoreOnImage(tempCtx, x, y, imageWidth, imageHeight, totalScore)
+        }
       } catch (error) {
         console.error(`处理图片 ${image.fileName} 失败:`, error)
         // 绘制错误占位符
